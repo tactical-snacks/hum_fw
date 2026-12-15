@@ -44,13 +44,13 @@ This project was written with the help of AI (Claude Code). The frequency bracke
 
 # Changelog
 
-## [Unreleased]
+## [0.3.0] - 2026-12-15
 
 ### Size
 
 | | Used | Total | |
 |---|---:|---:|---:|
-| Flash | 47,448 B | 64 KB | 72% |
+| Flash | 47,416 B | 64 KB | 72% |
 | RAM | 2,932 B | 12 KB | 24% |
 
 ### Added
