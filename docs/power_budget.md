@@ -10,7 +10,7 @@ hum_hw's `power_budget.md` (2–3 µA, 8–12 years) uses typical part figures a
 - **Typ** column: datasheet typical at 25 °C, 3.0 V, short measurements. For comparison only.
 - Usable cell: **150 mAh** budget, 220 mAh typ ([Battery](#battery)).
 - Production build: `DBG_EN` off, so 30 s light sleep. A bench build with `DBG_EN` on sleeps 5 s; see [Traps](#traps).
-- Flash stays powered in Stop 2 (the [RTC wake HardFault](rtc_wake_hardfault.md) workaround).
+- Flash stays powered in Stop 2 (the [RTC wake HardFault](rtc_wake_hardfault.md) workaround) up to v0.3.0. The `DBG_STOP` fix after v0.3.0 powers it down again, which removes the flash row below (0.5 µA typ, 2.0 µA budget). The tables have not been recomputed yet, so they still include it.
 - Charge is in mAs (= mC). 1 mAs per day averages 0.0116 µA.
 
 ## Sleep floor
@@ -106,24 +106,24 @@ Each of these drains a cell in days:
 | Clock unset (every battery swap) | Power loss resets the RTC. Until it's set over UART the board stays awake, with the accel at 800 Hz and the LED flashing (2.6 mA) | ~5 days | ~2.5 days |
 | `DBG_EN` on (bench builds) | 5 s light sleep: the board measures for up to 3.3 of every 8.3 s | 590 running h | 150 running h |
 | Continuous vibration while off | Transport, or vibration over the 500 mg wake threshold but under the amplitude gate. INT1 is still high at each sleep, so the board re-wakes at once and stays awake at 2.5 mA | ~5 days | ~60 h of vibration |
-| `DBG_STOP` left set after flashing | Clocks keep running in Stop. Not quantified; pull the battery after flashing ([docs](rtc_wake_hardfault.md)) | ? | ? |
+| `DBG_STOP` left set after flashing (v0.3.0 and earlier) | Clocks keep running in Stop. Not quantified; pull the battery after flashing. Later firmware clears it at boot ([docs](rtc_wake_hardfault.md)) | ? | ? |
 
 ## What moves the numbers
 
 - **Awake time per timer wake** sets the running cost. Cutting the budget wake from 3.3 s to 1.3 s brings running from 257 to 114 µA.
 - **Light-sleep interval** (now 30 s): 60 s roughly halves the running cost (141 µA budget, 40 µA typ), but durations are then accurate to 1 minute instead of 30 s.
 - **Sleeping between FIFO drains** (FIFO threshold interrupt plus `wfi`) instead of busy-polling would remove most of the MCU run current and pull-up current during a measurement. At 800 Hz the FIFO holds 40 ms.
-- **The planned `DBG_STOP` fix** lets the flash power down in Stop 2, which drops the 2 µA allowance.
+- **The `DBG_STOP` fix** (after v0.3.0) lets the flash power down in Stop 2, which drops the 2 µA allowance.
 - **Temperature**: the budget assumes 55 °C. If the unit sits at room temperature, the 30 °C column applies to the sleep floor.
 
 ## Verify
 
 - Measure across R2 (0 Ω, current sense): lift it and put the meter across its pads.
-- Pull the battery after flashing and before measuring, so `DBG_STOP` is clear.
+- On v0.3.0 and earlier, pull the battery after flashing and before measuring, so `DBG_STOP` is clear. Later firmware clears it at boot.
 - The meter must range from µA to mA without glitching: a wake steps from ~10 µA to ~2.5 mA.
 - Measure, in order:
   1. deep sleep floor
   2. light sleep floor
   3. charge of one timer wake (shunt and scope, or a charge-integrating meter)
   4. awake current
-- Replace the flash and board-leakage allowances with the measured sleep floors. Then repeat the floor measurements with the `DBG_STOP` fix in place.
+- Replace the board-leakage allowance with the measured sleep floors, using firmware with the `DBG_STOP` fix (flash powered down in Stop 2).

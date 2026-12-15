@@ -1,6 +1,6 @@
 # HUM – RTC wake HardFault (DBG_STOP)
 
-Status: root cause found 2026-11-06. Main runs a workaround (flash kept powered in Stop 2); the proper fix is planned, not yet in.
+Status: root cause found 2026-11-06. Worked around in v0.1.0–v0.3.0 (flash kept powered in Stop 2); fixed after v0.3.0 by clearing `DBG_STOP` at boot ([Fix](#fix)).
 
 ## Symptom
 
@@ -32,21 +32,25 @@ Bisect harness on branch `rtcdbg` (local): minimal firmware, RTC timer wake ever
 | powered down | no | `DBG_STOP` set | clean, 5/5 wakes |
 | powered down | yes | `DBG_STOP` set | HardFault on first wake, 4/4 boots |
 | powered down | yes | cleared at boot | clean, 6/6 wakes |
-| kept powered | yes | `DBG_STOP` set | clean (workaround now on main) |
+| kept powered | yes | `DBG_STOP` set | clean (the workaround up to v0.3.0) |
 
 ADC, I2C/accel and the EXTI handlers were all off in the harness, so none of them is involved.
 
-## Current state on main
+## Workaround (v0.1.0–v0.3.0)
 
-`mcu_sleep()` clears `FPD_STOP` (`951915e`): the flash stays powered in Stop 2. This hides the fault but costs sleep current on every sleep, deep sleep included.
+`mcu_sleep()` cleared `FPD_STOP` (`951915e`): the flash stayed powered in Stop 2. This hid the fault but cost sleep current on every sleep, deep sleep included.
 
-## Planned fix
+## Fix
 
-- At the top of `setup()`: `__HAL_RCC_DBGMCU_CLK_ENABLE(); DBGMCU->CR = 0;`
-- Remove the `FPD_STOP` line from `mcu_sleep()`, so the flash powers down in Stop 2 again.
-- The cost is no debugging through Stop. Uploads already connect under reset, so flashing is unaffected.
+The configuration from the third row of [Evidence](#evidence):
 
-## Until then
+- At the top of `setup()`, the firmware enables the DBGMCU clock and clears `DBG_STOP | DBG_STANDBY`. Any reset, including the one at the end of an upload, leaves the board field-ready, so the battery doesn't need pulling after flashing and the clock keeps running.
+- `mcu_sleep()` sets `FPD_STOP`, so the flash powers down in Stop 2 again.
+- The cost is no debugging through Stop: SWD drops when the board sleeps. Uploads connect under reset (`connect_assert_srst`), before the firmware runs, so flashing is unaffected.
+
+`DBG_SLEEP_EN` (in `main.cpp`, off by default) brings the old behaviour back for bench debugging across sleep: it leaves `DBG_STOP` as the debugger set it and keeps the flash powered in Stop 2, so the fault can't occur.
+
+## Boards on v0.3.0 and earlier
 
 - Pull and reinsert the battery after flashing a board that will be measured or taken to the field. That clears `DBG_STOP`.
 - Sleep current measured after a flash without a battery pull is inflated: `DBG_STOP` keeps clocks running in Stop.

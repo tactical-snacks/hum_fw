@@ -32,6 +32,9 @@
                                      // lines and per-frame blips (bench); the state machine measures either way
 #define DBG_EN               false   // true: test timescale and DBG lines for each sample, sleep and wake
                                      // (field testing): 5 s light sleep, status totals in seconds
+#define DBG_SLEEP_EN         false   // true: keep the debugger's DBG_STOP so SWD stays up in Stop 2 (bench debugging),
+                                     // with the flash kept powered in Stop 2 so an RTC wake doesn't HardFault;
+                                     // false: clear DBG_STOP at boot and power the flash down in Stop 2 (field)
 #define SM_LIGHT_SLEEP_S     (DBG_EN ? 5U : 30U)  // light sleep (idle, operating): the RTC timer wakes it
                                                   // this often to measure
 #define HUM_MAX_FRAMES       5U      // a measurement stops once 2 frames agree, or after this many (3.2 s)
@@ -840,9 +843,13 @@ static void mcu_sleep(void) {
   acc_woke = false;
   uart.flush();
 
-  // keep the flash powered in Stop 2: with it powered down (the reset default) an RTC timer wake
-  // HardFaults fetching the first instruction after WFI; button wakes were unaffected
-  CLEAR_BIT(PWR->CR1, PWR_CR1_FPD_STOP);
+  if (DBG_SLEEP_EN) {
+    // DBG_STOP is set: keep the flash powered in Stop 2, or an RTC timer wake HardFaults fetching the
+    // first instruction after WFI (docs/rtc_wake_hardfault.md)
+    CLEAR_BIT(PWR->CR1, PWR_CR1_FPD_STOP);
+  } else {
+    SET_BIT(PWR->CR1, PWR_CR1_FPD_STOP);    // flash powered down in Stop 2 (the reset default)
+  }
   // stop SysTick before masking, or a tick left pending ends WFI at once
   HAL_SuspendTick();
   // with interrupts masked, an edge that lands after a check still ends WFI immediately;
@@ -866,6 +873,14 @@ static void mcu_sleep(void) {
 
 
 void setup() {
+  if (!DBG_SLEEP_EN) {
+    // openocd sets DBG_STOP | DBG_STANDBY on every connect, uploads included, and only a power-on reset
+    // clears them. Left set, clocks keep running in Stop 2 and an RTC wake can HardFault
+    // (docs/rtc_wake_hardfault.md), so clear them here and every reset leaves the board field-ready.
+    // DBGMCU clock left on, so a debugger reads DBGMCU_CR back reliably while the board is awake
+    __HAL_RCC_DBGMCU_CLK_ENABLE();
+    CLEAR_BIT(DBGMCU->CR, DBGMCU_CR_DBG_STOP | DBGMCU_CR_DBG_STANDBY);
+  }
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
   pinMode(BTN_PIN, INPUT_PULLUP);

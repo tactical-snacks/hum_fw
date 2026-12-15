@@ -24,7 +24,7 @@ Hour Utilization Monitor: a coin-cell data logger that timestamps machine run ti
   - [24FC512](docs/Microchip%2024FC512%20Datasheet.pdf)
 - [Engine frequency brackets](docs/hum_engine_freq.md): idle, operating, and off bands for run detection
 - [State machine](docs/state_machine.md): sleep, duration tracking and EEPROM writes for each state change
-- [RTC wake HardFault](docs/rtc_wake_hardfault.md): `DBG_STOP` left set after flashing faults the first RTC timer wake; workaround and planned fix
+- [RTC wake HardFault](docs/rtc_wake_hardfault.md): `DBG_STOP` left set after flashing faults the first RTC timer wake; cause and fix
 - [Power budget](docs/power_budget.md): conservative sleep, wake and battery-life estimate; traps that drain a cell in days
 - [Engine recordings](docs/recording.zip): WAV clips of cranking, cold idle, transition, and high RPM
 - [Bench tools](tools/tools.md): setting the RTC, serial capture, crystal startup test
@@ -43,6 +43,24 @@ Hour Utilization Monitor: a coin-cell data logger that timestamps machine run ti
 This project was written with the help of AI (Claude Code). The frequency brackets and amplitude gate come from accelerometer measurements on a running engine ([docs](docs/hum_engine_freq.md)). The firmware was tested on [hum_hw](https://github.com/tactical-snacks/hum_hw).
 
 # Changelog
+
+## [Unreleased]
+
+### Size
+
+| | Used | Total | |
+|---|---:|---:|---:|
+| Flash | 47,464 B | 64 KB | 72% |
+| RAM | 2,932 B | 12 KB | 24% |
+
+### Fixed
+
+- `DBG_STOP` cleared at boot: a board is field-ready after any reset, so no battery pull after flashing, and the clock keeps running through an upload ([docs](docs/rtc_wake_hardfault.md))
+- Flash powers down in Stop 2 again, dropping the 2 µA budget allowance for keeping it powered
+
+### Added
+
+- `DBG_SLEEP_EN` (off): keeps the debugger's `DBG_STOP` and the flash powered in Stop 2, to debug across sleep on the bench
 
 ## [0.3.0] - 2026-12-15
 
