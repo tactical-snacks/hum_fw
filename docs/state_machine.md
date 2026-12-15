@@ -36,7 +36,7 @@ Every wake ends in one sample: a timer or motion wake samples at once; a button 
 
 - Measured with the RTC, so the clock must be set; while it's unset the board stays awake and doesn't sample.
 - Stored in EEPROM as running totals in seconds when a state is left (addresses in `main.cpp`). Transitions are only seen at samples, so durations are accurate to about one light-sleep interval.
-- The status line shows each total plus the session in progress, in minutes (in seconds with `DBG_EN`), followed by the firmware revision.
+- The status line shows each total plus the session in progress, in minutes (in seconds with `DBG_EN`). The firmware revision follows the unit number.
 - Setting the clock mid-session restarts that session's timing, so the correction isn't counted.
 - The state and the start of the current session are kept only in RAM: a reset or battery swap loses the session in progress (stored totals are kept) and starts again from Off.
 - Each transition prints a line, e.g. `20261105-22:10:05 off->operating`.

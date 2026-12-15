@@ -55,7 +55,7 @@ This project was written with the help of AI (Claude Code). The frequency bracke
 
 ### Added
 
-- Firmware revision at the end of the button-press status line, e.g. `20261215-07:01:14 u2 21.4C 2800mV id35m op269m v0.2.0-2-g23912a1`, so a unit's build shows without a reboot
+- Firmware revision in the button-press status line, after the unit number, e.g. `20261215-07:31:17 u2 v0.3.0 23.7C 2797mV id35m op270m`, so a unit's build shows without a reboot
 
 ### Changed
 
