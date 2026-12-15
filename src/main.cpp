@@ -30,9 +30,9 @@
 #define ACC_WAKE_EN          true    // true: motion on INT1 wakes from deep sleep (state off); false: button only
 #define HUM_EN               false   // true: also run bracket detection all through the awake window, with hum:
                                      // lines and per-frame blips (bench); the state machine measures either way
-#define DBG_EN               true    // true: test timescale and DBG lines for each sample, sleep and wake
+#define DBG_EN               false   // true: test timescale and DBG lines for each sample, sleep and wake
                                      // (field testing): 5 s light sleep, status totals in seconds
-#define SM_LIGHT_SLEEP_S     (DBG_EN ? 5U : 60U)  // light sleep (idle, operating): the RTC timer wakes it
+#define SM_LIGHT_SLEEP_S     (DBG_EN ? 5U : 30U)  // light sleep (idle, operating): the RTC timer wakes it
                                                   // this often to measure
 #define HUM_MAX_FRAMES       5U      // a measurement stops once 2 frames agree, or after this many (3.2 s)
 #define I2C_CLOCK_HZ         400000U // fast mode: drains the accel FIFO in time at 800 Hz
@@ -55,6 +55,7 @@
 
 #define ACC_WHO_AM_I_VAL     0x44U
 #define ACC_CTRL1_POWER_DOWN 0x00U   // ODR off (~50 nA)
+#define ACC_CTRL1_1HZ6_LP1   0x10U   // ODR 1.6 Hz, low-power mode 1 (12-bit, ~0.38 uA): deep-sleep motion wake
 #define ACC_CTRL1_12HZ5_LP1  0x20U   // ODR 12.5 Hz, low-power mode 1 (12-bit, ~1 uA)
 #define ACC_CTRL1_800HZ_HP   0x84U   // ODR 800 Hz, high-performance (14-bit, ~90 uA)
 #define ACC_CTRL2_SOFT_RESET 0x40U
@@ -69,9 +70,10 @@
 #define ACC_FIFO_OVR         0x40U
 #define ACC_FIFO_DIFF        0x3FU
 #define ACC_FIFO_CHUNK       16U     // samples per I2C burst (96 bytes)
-#define ACC_WU_THS           2U      // wake on motion over 2 x 31.25 mg (1/64 of FS), high-pass filtered
-#define ACC_INT_DROP_MS      200U    // INT1 drops on the next internal sample after a clear (80 ms at 12.5 Hz)
-#define ACC_SETTLE_MS        250U    // after leaving hum mode, let the wake-up filter settle before sleeping
+#define ACC_WU_THS           16U     // wake on motion over 16 x 31.25 mg = 500 mg (1/64 of FS), high-pass filtered
+#define ACC_INT_DROP_MS      700U    // INT1 drops on the next internal sample after a clear (up to 625 ms at 1.6 Hz)
+#define ACC_SETTLE_MS        250U    // after leaving hum mode, let the wake-up filter settle at 12.5 Hz (~3 samples)
+                                     // before dropping to 1.6 Hz and sleeping
 #define ACC_UG_PER_LSB_HUM   976     // +/-8 g: 0.976 mg per 14-bit LSB (first machine test peaked at 4 g)
 #define ACC_FULL_SCALE       8191    // 14-bit max count: a sample at this level has clipped
 #define HUM_FIRST_MS         20U     // after hum_start, ~16 samples (FIFO holds 32) and a fresh temperature
@@ -803,6 +805,7 @@ static void hum_stop(bool motion) {
   acc_write(ACC_REG_CTRL6, ACC_CTRL6_2G);
   acc_write(ACC_REG_CTRL4, ACC_CTRL4_INT1_WU);
   delay(ACC_SETTLE_MS);
+  acc_write(ACC_REG_CTRL1, ACC_CTRL1_1HZ6_LP1);
 }
 
 

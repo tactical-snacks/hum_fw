@@ -44,6 +44,22 @@ This project was written with the help of AI (Claude Code). The frequency bracke
 
 # Changelog
 
+## [Unreleased]
+
+### Size
+
+| | Used | Total | |
+|---|---:|---:|---:|
+| Flash | 47,424 B | 64 KB | 72% |
+| RAM | 2,932 B | 12 KB | 24% |
+
+### Changed
+
+- `DBG_EN` off: status totals in minutes, no `DBG` lines
+- Light sleep 30 s (was 60 s): idle and operating durations are accurate to about 30 s; running current roughly doubles ([power budget](docs/power_budget.md#state-averages))
+- Accelerometer samples at 1.6 Hz in deep sleep (was 12.5 Hz): ~0.38 µA instead of ~1 µA typ; it settles at 12.5 Hz for 250 ms first, and the INT1 drop wait before sleeping is 700 ms (was 200 ms) to cover the slower sample
+- Motion wake threshold 62.5 mg → 500 mg, so light bumps and nearby vibration no longer wake the board from deep sleep
+
 ## [0.2.0] - 2026-11-25
 
 ### Size

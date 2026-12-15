@@ -12,7 +12,7 @@ What the logger does with each confirmed bracket. How the brackets are detected 
 
 | Mode | Wakes on | Used in |
 |---|---|---|
-| **Light sleep** | timer: every 1 minute (RTC wake-up; 5 s with `DBG_EN`), or a button press | Idle, Operating: wake, sample, sleep again |
+| **Light sleep** | timer: every 30 s (RTC wake-up; 5 s with `DBG_EN`), or a button press | Idle, Operating: wake, sample, sleep again |
 | **Deep sleep** | external interrupt only: button press or accel interrupt; never by time | Off |
 
 Both are Stop 2 on the MCU; the difference is whether the RTC wake-up timer is armed.
@@ -21,8 +21,8 @@ Both are Stop 2 on the MCU; the difference is whether the RTC wake-up timer is a
 
 | Transition | Actions |
 |---|---|
-| Off → Idle | 1) switch to light sleep, waking every 1 minute to sample; 2) start tracking idle duration |
-| Off → Operating | 1) switch to light sleep, waking every 1 minute to sample; 2) start tracking operating duration |
+| Off → Idle | 1) switch to light sleep, waking every 30 s to sample; 2) start tracking idle duration |
+| Off → Operating | 1) switch to light sleep, waking every 30 s to sample; 2) start tracking operating duration |
 | Idle → Operating | 1) store idle duration in EEPROM; 2) start tracking operating duration |
 | Operating → Idle | 1) store operating duration in EEPROM; 2) start tracking idle duration |
 | Idle → Off | 1) store idle duration in EEPROM; 2) deep sleep |
