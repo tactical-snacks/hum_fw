@@ -50,8 +50,12 @@ This project was written with the help of AI (Claude Code). The frequency bracke
 
 | | Used | Total | |
 |---|---:|---:|---:|
-| Flash | 47,424 B | 64 KB | 72% |
+| Flash | 47,448 B | 64 KB | 72% |
 | RAM | 2,932 B | 12 KB | 24% |
+
+### Added
+
+- Firmware revision at the end of the button-press status line, e.g. `20261215-07:01:14 u2 21.4C 2800mV id35m op269m v0.2.0-2-g23912a1`, so a unit's build shows without a reboot
 
 ### Changed
 

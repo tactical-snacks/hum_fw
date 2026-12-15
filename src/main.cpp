@@ -1097,9 +1097,10 @@ static void sm_total_format(uint16_t addr, uint8_t state, char *buf, size_t len)
   snprintf(buf, len, "%lu", DBG_EN ? s : s / 60);
 }
 
-// one status line: time, unit number, temperature, supply, idle and operating totals in minutes, e.g.
-// 20261105-21:50:40 u2 23.7C 2704mV id0m op0m  (temperature needs the accel running, as it is while awake)
-// with DBG_EN it's tagged DBG and the totals are in seconds: 20261105-21:50:40 DBG u2 23.7C 2704mV id0s op0s
+// one status line: time, unit number, temperature, supply, idle and operating totals in minutes, firmware rev, e.g.
+// 20261105-21:50:40 u2 23.7C 2704mV id0m op0m v0.2.0-2-g23912a1  (temperature needs the accel running, as it is
+// while awake). With DBG_EN it's tagged DBG and the totals are in seconds:
+// 20261105-21:50:40 DBG u2 23.7C 2704mV id0s op0s v0.2.0-2-g23912a1
 static void print_status(void) {
   char ts[18], unit[12], temp[10], idle[12], op[12];
   int32_t dc;
@@ -1121,7 +1122,8 @@ static void print_status(void) {
   sm_total_format(EEP_ADDR_IDLE_S, HUM_BRACKET_IDLE, idle, sizeof(idle));
   sm_total_format(EEP_ADDR_OP_S, HUM_BRACKET_OP, op, sizeof(op));
   const char *u = DBG_EN ? "s" : "m";
-  uart.printf("%s %su%s %sC %lumV id%s%s op%s%s\r\n", ts, DBG_EN ? "DBG " : "", unit, temp, vcc, idle, u, op, u);
+  uart.printf("%s %su%s %sC %lumV id%s%s op%s%s " FW_REV "\r\n", ts, DBG_EN ? "DBG " : "", unit, temp, vcc,
+              idle, u, op, u);
 }
 
 
